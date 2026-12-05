@@ -1,9 +1,9 @@
-
 import React, { useContext, useEffect, useState } from 'react'
 import './ChatBox.css'
 import assets from '../../assets/assets'
+import Avatar from '../Avatar/Avatar'
+import usePeer from '../../hooks/UsePeer'
 import { AppContext } from '../../context/AppContext'
-
 import {
     doc,
     onSnapshot,
@@ -11,24 +11,65 @@ import {
     arrayUnion,
     getDoc
 } from 'firebase/firestore'
-
 import { db } from '../../config/firebase'
 import { toast } from 'react-toastify'
-
-// Change this path if your upload file is in another folder
 import { uploadToCloudinary } from '../../config/cloudinary'
+
+// convert Firestore timestamp / Date / number into a Date
+const toDate = (createdAt) => {
+    if (!createdAt) return null
+
+    const date = createdAt?.toDate
+        ? createdAt.toDate()
+        : createdAt?.seconds
+            ? new Date(createdAt.seconds * 1000)
+            : new Date(createdAt)
+
+    return isNaN(date.getTime()) ? null : date
+}
+
+const formatTime = (createdAt) => {
+    const date = toDate(createdAt)
+    if (!date) return ''
+
+    return date.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit'
+    })
+}
+
+const dayLabel = (date) => {
+    const today = new Date()
+    const yesterday = new Date()
+    yesterday.setDate(today.getDate() - 1)
+
+    if (date.toDateString() === today.toDateString()) return 'Today'
+    if (date.toDateString() === yesterday.toDateString()) return 'Yesterday'
+
+    return date.toLocaleDateString([], {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+    })
+}
+
 const ChatBox = () => {
 
     const {
         userData,
         messagesId,
         chatUser,
+        setChatUser,
+        setMessagesId,
         messages,
         setMessages
     } = useContext(AppContext)
 
-    const [input, setInput] = useState("")
+    const [input, setInput] = useState('')
     const [isUploading, setIsUploading] = useState(false)
+
+    const { peer, isOnline } = usePeer(chatUser?.rId)
+    const peerData = peer || chatUser?.userData
 
     // Update chat preview for both users
     const updateChatPreview = async (lastMessage) => {
@@ -73,19 +114,21 @@ const ChatBox = () => {
             if (!input.trim()) return
 
             if (!messagesId || !userData || !chatUser) {
-                toast.error("Please open a chat first")
+                toast.error('Please open a chat first')
                 return
             }
 
             const messageText = input.trim()
-            const messageRef = doc(db, "messages", messagesId)
+            const messageRef = doc(db, 'messages', messagesId)
 
             const messageSnap = await getDoc(messageRef)
 
             if (!messageSnap.exists()) {
-                toast.error("Message document not found")
+                toast.error('Message document not found')
                 return
             }
+
+            setInput('')
 
             await updateDoc(messageRef, {
                 messages: arrayUnion({
@@ -95,13 +138,11 @@ const ChatBox = () => {
                 })
             })
 
-            setInput("")
-
             await updateChatPreview(messageText.slice(0, 30))
 
         } catch (error) {
 
-            console.error("Send message error:", error)
+            console.error('Send message error:', error)
             toast.error(error.message)
 
         }
@@ -117,52 +158,47 @@ const ChatBox = () => {
         try {
 
             if (!messagesId || !userData || !chatUser) {
-                toast.error("Please open a chat first")
+                toast.error('Please open a chat first')
                 return
             }
 
-            if (!file.type.startsWith("image/")) {
-                toast.error("Please select an image")
+            if (!file.type.startsWith('image/')) {
+                toast.error('Please select an image')
                 return
             }
 
             if (file.size > 5 * 1024 * 1024) {
-                toast.error("Image must be smaller than 5 MB")
+                toast.error('Image must be smaller than 5 MB')
                 return
             }
 
             setIsUploading(true)
 
-            // Upload image to Cloudinary
             const imageUrl = await uploadToCloudinary(file)
 
-            // Save image URL in Firestore
-            const messageRef = doc(db, "messages", messagesId)
+            const messageRef = doc(db, 'messages', messagesId)
 
             await updateDoc(messageRef, {
                 messages: arrayUnion({
                     sId: userData.id,
-                    text: "",
+                    text: '',
                     image: imageUrl,
-                    type: "image",
+                    type: 'image',
                     createdAt: new Date()
                 })
             })
 
-            // Update chat preview
-            await updateChatPreview("📷 Image")
-
-            toast.success("Image sent successfully!")
+            await updateChatPreview('📷 Image')
 
         } catch (error) {
 
-            console.error("Image upload error:", error)
+            console.error('Image upload error:', error)
             toast.error(error.message)
 
         } finally {
 
             setIsUploading(false)
-            e.target.value = ""
+            e.target.value = ''
 
         }
     }
@@ -180,22 +216,14 @@ const ChatBox = () => {
             (res) => {
 
                 if (res.exists()) {
-
-                    setMessages(
-                        [...(res.data().messages || [])].reverse()
-                    )
-
+                    setMessages([...(res.data().messages || [])].reverse())
                 } else {
-
                     setMessages([])
-
                 }
             },
             (error) => {
-
-                console.error("Message listener error:", error)
+                console.error('Message listener error:', error)
                 toast.error(error.message)
-
             }
         )
 
@@ -203,23 +231,9 @@ const ChatBox = () => {
 
     }, [messagesId, setMessages])
 
-    // Format message time
-    const formatTime = (createdAt) => {
-
-        if (!createdAt) return ""
-
-        const date = createdAt?.toDate
-            ? createdAt.toDate()
-            : createdAt?.seconds
-                ? new Date(createdAt.seconds * 1000)
-                : new Date(createdAt)
-
-        if (isNaN(date.getTime())) return ""
-
-        return date.toLocaleTimeString([], {
-            hour: '2-digit',
-            minute: '2-digit'
-        })
+    const goBack = () => {
+        setChatUser(null)
+        setMessagesId(null)
     }
 
     return chatUser ? (
@@ -227,83 +241,112 @@ const ChatBox = () => {
         <div className='chat-box'>
 
             {/* Chat header */}
-            <div className="chat-user">
-
-                <img src={chatUser.userData?.avatar} alt='' />
-
-                <p>
-                    {chatUser.userData?.name}
-                    <img
-                        className='dot'
-                        src={assets.green_dot}
-                        alt=''
-                    />
-                </p>
+            <div className='chat-user'>
 
                 <img
-                    src={assets.help_icon}
-                    className='help'
-                    alt=''
+                    src={assets.arrow_icon}
+                    className='back-btn'
+                    alt='Back'
+                    onClick={goBack}
                 />
 
-            </div>
+                <Avatar
+                    src={peerData?.avatar}
+                    name={peerData?.name}
+                    size={40}
+                    online={isOnline}
+                />
 
-            {/* Messages */}
-            <div className="chat-msg">
+                <div className='peer'>
+                    <h4>{peerData?.name}</h4>
+                    <span className={isOnline ? 'online' : ''}>
+                        {isOnline ? 'Online' : 'Offline'}
+                    </span>
+                </div>
 
-                {messages && messages.map((msg, index) => (
-
-                    <div
-                        key={index}
-                        className={
-                            msg.sId === userData.id ? 's-msg' : 'r-msg'
-                        }
-                    >
-
-                        {/* Show image or text */}
-                        {msg.image ? (
-
-                            <img
-                                src={msg.image}
-                                className="chat-image"
-                                alt="Shared image"
-                            />
-
-                        ) : (
-
-                            <p className='msg'>{msg.text}</p>
-
-                        )}
-
-                        <div>
-
-                            <img
-                                src={
-                                    msg.sId === userData.id
-                                        ? userData.avatar
-                                        : chatUser.userData?.avatar
-                                }
-                                alt=''
-                            />
-
-                            <p>{formatTime(msg.createdAt)}</p>
-
-                        </div>
-
-                    </div>
-
-                ))}
+                <img src={assets.help_icon} className='help' alt='' />
 
             </div>
 
-            {/* Chat input */}
-            <div className="chat-input">
+            {/* Messages (list is newest-first, CSS column-reverse puts newest at bottom) */}
+            <div className='chat-msg'>
+
+                {messages && messages.map((msg, index) => {
+
+                    const mine = msg.sId === userData.id
+                    const date = toDate(msg.createdAt)
+                    const older = messages[index + 1]
+                    const olderDate = older ? toDate(older.createdAt) : null
+
+                    const showDate =
+                        date &&
+                        (!olderDate ||
+                            olderDate.toDateString() !== date.toDateString())
+
+                    return (
+                        <React.Fragment key={messages.length - index}>
+
+                            <div className={`msg-row ${mine ? 'mine' : 'theirs'}`}>
+
+                                {!mine && (
+                                    <Avatar
+                                        src={peerData?.avatar}
+                                        name={peerData?.name}
+                                        size={26}
+                                    />
+                                )}
+
+                                <div className='msg-col'>
+
+                                    {msg.image ? (
+                                        <a
+                                            href={msg.image}
+                                            target='_blank'
+                                            rel='noreferrer'
+                                        >
+                                            <img
+                                                src={msg.image}
+                                                className='chat-image'
+                                                alt='Shared'
+                                            />
+                                        </a>
+                                    ) : (
+                                        <p className='msg'>{msg.text}</p>
+                                    )}
+
+                                    <span className='msg-time'>
+                                        {formatTime(msg.createdAt)}
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                            {showDate && (
+                                <div className='date-sep'>
+                                    <span>{dayLabel(date)}</span>
+                                </div>
+                            )}
+
+                        </React.Fragment>
+                    )
+                })}
+
+            </div>
+
+            {isUploading && (
+                <p className='upload-status'>Uploading image...</p>
+            )}
+
+            {/* Input */}
+            <div className='chat-input'>
 
                 <input
+                    className='text-input'
                     onChange={(e) => setInput(e.target.value)}
                     value={input}
                     type='text'
-                    placeholder='Send a message'
+                    placeholder='Type a message'
                     onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                             sendMessage()
@@ -311,7 +354,6 @@ const ChatBox = () => {
                     }}
                 />
 
-                {/* Image selection */}
                 <input
                     type='file'
                     id='image'
@@ -332,21 +374,14 @@ const ChatBox = () => {
                     />
                 </label>
 
-                {/* Send button */}
                 <img
+                    className='send-btn'
                     onClick={sendMessage}
                     src={assets.send_button}
                     alt='Send'
-                    style={{ cursor: 'pointer' }}
                 />
 
             </div>
-
-            {isUploading && (
-                <p className="upload-status">
-                    Uploading image...
-                </p>
-            )}
 
         </div>
 
@@ -361,7 +396,6 @@ const ChatBox = () => {
         </div>
 
     )
-
 }
 
 export default ChatBox

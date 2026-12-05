@@ -1,30 +1,54 @@
-import React from 'react'
+import React, { useContext } from 'react'
 import './RightSidebar.css'
-import assets from '../../assets/assets'
-import { logout } from '../../config/firebase'
+import Avatar from '../Avatar/Avatar'
+import usePeer from '../../hooks/UsePeer'
+import { AppContext } from '../../context/AppContext'
+
 const RightSidebar = () => {
+  const { chatUser, userData, messages, logoutUser } = useContext(AppContext)
+
+  const { peer, isOnline } = usePeer(chatUser?.rId)
+
+  // show the opened contact, or yourself when no chat is open
+  const profile = chatUser ? peer || chatUser.userData : userData
+  const online = chatUser ? isOnline : true
+
+  // all images shared in this chat (messages list is newest first)
+  const media = chatUser
+    ? (messages || []).filter((m) => m.image).map((m) => m.image)
+    : []
+
   return (
     <div className='rs'>
-      <div className="rs-profile">
-      <img src={assets.profile_img} alt=''/>
-      <h3>Richard Sanford<img src={assets.green_dot} alt=''/></h3>
-      <p>Hey,There i am Riched Sanford</p>
+      <div className='rs-profile'>
+        <Avatar src={profile?.avatar} name={profile?.name} size={96} />
+        <h3>
+          {profile?.name}
+          {online && <span className='dot' />}
+        </h3>
+        <p>{profile?.bio}</p>
+      </div>
 
-      </div>
-      <hr/>
-      <div className="rs-media">
-        <p>Media</p>
-        <div>
-          <img src={assets.pic1} alt="" />
-          <img src={assets.pic2} alt="" />
-          <img src={assets.pic3} alt="" />
-          <img src={assets.pic4} alt="" />
-          <img src={assets.pic1} alt="" />
-          <img src={assets.pic2} alt="" />
+      <hr />
+
+      {chatUser && (
+        <div className='rs-media'>
+          <p>Shared media</p>
+          {media.length === 0 ? (
+            <span className='rs-empty'>No images shared yet</span>
+          ) : (
+            <div>
+              {media.map((url, index) => (
+                <a key={index} href={url} target='_blank' rel='noreferrer'>
+                  <img src={url} alt='' />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
-      </div>
-      <button onClick={()=>logout()}>Logout</button>
-      
+      )}
+
+      <button onClick={logoutUser}>Logout</button>
     </div>
   )
 }

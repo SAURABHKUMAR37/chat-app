@@ -1,115 +1,179 @@
 .ls {
-    background: #001030;
-    color: white;
-    height: 75vh;
+  background: #0b1330;
+  color: white;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .ls-top {
-    padding: 20px;
+  padding: 18px 16px 10px;
 }
 
 .ls-nav {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .ls-nav .logo {
-    max-width: 140px;
+  max-width: 120px;
+}
+
+.ls-nav .menu {
+  position: relative;
+  padding: 8px 0;
 }
 
 .ls-nav .menu img {
-    max-height: 20px;
-    opacity: 0.6;
-    cursor: pointer;
+  max-height: 20px;
+  opacity: 0.7;
+  cursor: pointer;
 }
 
-.ls-search {
-    background-color: #002670;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    margin-top: 20px;
+.sub-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 140px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: white;
+  color: #1b2340;
+  z-index: 10;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
-.ls-search img {
-    width: 16px;
-}
-.ls-search input {
-    background: transparent;
-    border: none;
-    outline: none;
-    color: white;
-    font-size: 11px;
-}
-
-.ls-search input::placeholder {
-    color: #c8c8c8;
-}
-.ls-list{
-    display:flex;
-    flex-direction: column;
-    height:70%;
-    overflow-y: scroll;
-}
-.friends img{
-    width:35px;
-    aspect-ratio: 1/1;
-    border-radius: 50%;
-}
-.friends {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 20px;
-    cursor: pointer;
-    font-size: 13px;
-}
-
-.friends div {
-    display: flex;
-    flex-direction: column;
-}
-
-.friends span {
-    color: #9f9f9f;
-    font-size: 11px;
-}
-.friends:hover{
-    background-color: #077EFF;
-}
-.friends:hover span{
-    color: white;
-}
-.ls-nav .menu {
-    position: relative;
-    padding: 10px 0px;
-}
-
-.menu .sub-menu {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    width: 130px;
-    padding: 20px;
-    border-radius: 5px;
-    background-color: white;
-    color: black;
-    display:none
-}
 .sub-menu hr {
-    border: none;
-    height: 1px;
-    background: #a4a4a4;
-    margin: 8px 0px;
+  border: none;
+  height: 1px;
+  background: #dde2f0;
+  margin: 8px 0;
 }
 
 .sub-menu p {
-    cursor: pointer;
-    font-size: 14px;
-}
-.menu:hover .sub-menu{
-    display: block;
+  cursor: pointer;
+  font-size: 13px;
 }
 
+.sub-menu p:hover {
+  color: #077eff;
+}
+
+.ls-search {
+  background-color: #16214a;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-top: 16px;
+  border-radius: 22px;
+}
+
+.ls-search img {
+  width: 14px;
+  opacity: 0.7;
+}
+
+.ls-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: white;
+  font-size: 12px;
+}
+
+.ls-search input::placeholder {
+  color: #9aa5c8;
+}
+
+.ls-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  margin-top: 6px;
+}
+
+.ls-empty {
+  padding: 24px 20px;
+  font-size: 12px;
+  color: #9aa5c8;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.friends {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.friends:hover {
+  background: #16214a;
+}
+
+.friends.active {
+  background: #077eff;
+}
+
+.friend-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.friend-info p {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.friend-info p.unread {
+  font-weight: 600;
+}
+
+.friend-info span {
+  color: #9aa5c8;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.friends.active .friend-info span,
+.friends.active .friend-meta small {
+  color: #e6f1fb;
+}
+
+.friend-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.friend-meta small {
+  font-size: 10px;
+  color: #9aa5c8;
+}
+
+.unread-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #077eff;
+  display: block;
+}
